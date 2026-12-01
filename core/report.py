@@ -54,7 +54,7 @@ def build(dets, df, lang, fmt, version, kres=None, gen=None):
                        _html(t("risk.gen_col", lang)) + "</th><th>" + _html(t("risk.gen_rule", lang)) +
                        "</th></tr>" +
                        "".join(f"<tr><td><code>{_html(a['column'])}</code></td>"
-                               f"<td>{_html(a['rule'])}</td><td>-</td></tr>" for a in gen["applied"]) +
+                               f"<td>{_html(a['rule'])}</td></tr>" for a in gen["applied"]) +
                        "</table>")
         worst = ""
         if kres and kres.get("worst_combinations"):
@@ -69,12 +69,12 @@ def build(dets, df, lang, fmt, version, kres=None, gen=None):
                 ".disc{color:#64748b;font-size:.85rem;border-left:3px solid #cbd5e1;padding-left:.8rem}"
                 ".score{font-size:2rem;font-weight:800}</style>"
                 f"<h1>{_html(title)}</h1><div class='disc'>{_html(disc)} · v{_html(version)}</div>"
-                f"<p class='score'>{ov['score']}/100 · {t('overview.level.'+ov['level'], lang)}</p>"
+                f"<p class='score'>{ov['score']}/100 · {_html(t('overview.level.'+ov['level'], lang))}</p>"
                 f"<p>{_html(stmt or '-')}</p>"
-                "<h3>" + t("detection.title", lang) + "</h3>"
-                "<table><tr><th>" + t("detection.col", lang) + "</th><th>" + t("detection.cat", lang) +
-                "</th><th>" + t("detection.conf", lang) + "</th><th>" + t("detection.reco", lang) +
-                "</th><th>" + t("detection.examples", lang) + "</th><th>" + t("detection.signals", lang) +
+                "<h3>" + _html(t("detection.title", lang)) + "</h3>"
+                "<table><tr><th>" + _html(t("detection.col", lang)) + "</th><th>" + _html(t("detection.cat", lang)) +
+                "</th><th>" + _html(t("detection.conf", lang)) + "</th><th>" + _html(t("detection.reco", lang)) +
+                "</th><th>" + _html(t("detection.examples", lang)) + "</th><th>" + _html(t("detection.signals", lang)) +
                 "</th></tr>" + trs + "</table>" + genrows + worst)
 
     # markdown (defaut)
@@ -82,7 +82,7 @@ def build(dets, df, lang, fmt, version, kres=None, gen=None):
           f"**{t('overview.score', lang)} : {ov['score']}/100 · "
           f"{t('overview.level.'+ov['level'], lang)}**", ""]
     if stmt:
-        md += [f"**{t('risk.statement', lang)}** : {escape(stmt)}", ""]
+        md += [f"**{t('risk.statement', lang)}** : {stmt}", ""]
     md += [f"## {t('detection.title', lang)}", "",
            f"| {t('detection.col', lang)} | {t('detection.cat', lang)} | "
            f"{t('detection.conf', lang)} | {t('detection.reco', lang)} | "

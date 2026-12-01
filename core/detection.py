@@ -28,10 +28,14 @@ PROFILES = {
         uniq=(0.5, 1.01), dtypes={"O"}, atomic=True),
     "phone": dict(
         strong=r"(tel|phone|mobile|cell|fixe|ligne)", weak=None,
-        content=re.compile(r"(?:\+?\d{1,3}[\s.\-]?)?(?:\(?\d{2,3}\)?[\s.\-]?)?\d{2,4}[\s.\-]?\d{2,4}[\s.\-]?\d{2,4}"),
+        content=re.compile(r"(?=(?:\D*\d){9})(?:\+?\d{1,3}[\s.\-]?)?(?:\(?\d{2,3}\)?[\s.\-]?)?\d{2,4}[\s.\-]?\d{2,4}[\s.\-]?\d{2,4}"),
+        # ISO dates/datetimes ('2024-01-01', '2024-01-01T10:30:00') contain a
+        # 9+ digit phone-shaped substring - never score them as phone numbers.
+        content_exclude=re.compile(
+            r"\d{4}[\-\s.]\d{2}[\-\s.]\d{2}(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?)?"),
         uniq=(0.3, 1.01), dtypes={"O", "i", "u"}, atomic=True),
     "name": dict(
-        strong=r"(^|_)(nom|prenom|surname|first_?name|last_?name|full_?name|family_?name)(_|$)", weak=None,
+        strong=r"(^|_)(name|nom|prenom|surname|first_?name|last_?name|full_?name|family_?name)(_|$)", weak=None,
         content=None, uniq=(0.3, 1.01), dtypes={"O"}, atomic=True),
     "address": dict(
         strong=r"(adresse|address|\brue\b|street|avenue|\bav\b|\bbp\b|numero|num_?voie)", weak=None,
@@ -66,6 +70,19 @@ def _mask(v, cat):
 def _unicity_ok(u, lo, hi):
     return lo <= u <= hi
 
+
+def _content_hit(p, v):
+    """True when value v matches a profile's content regex, minus exclusions.
+
+    Exclusions (content_exclude) keep structured timestamps out of phone
+    detection: the phone regex would otherwise match the digit runs inside
+    '2024-01-01T10:30:00' and flag every datetime column as phone numbers.
+    """
+    if not p["content"].search(v):
+        return False
+    excl = p.get("content_exclude")
+    return not (excl is not None and excl.search(v))
+
 def score_column(col, series, n_sample):
     signals = []
     scores = {}
@@ -90,7 +107,7 @@ def score_column(col, series, n_sample):
         elif p["weak"] and re.search(p["weak"], cn):
             s += 0.25; signals.append(f"name:{cat}(weak)")
         if p["content"] is not None and n_s:
-            hits = sum(1 for v in sample if p["content"].search(v))
+            hits = sum(1 for v in sample if _content_hit(p, v))
             ratio = hits / n_s
             if ratio >= CONTENT_MIN_RATIO:
                 s += 0.30 * min(ratio / 0.8, 1.0); signals.append(f"content:{cat}({ratio:.0%})")
@@ -110,7 +127,7 @@ def score_column(col, series, n_sample):
     inline = False
     if is_freetext and n_s:
         for cat, p in PROFILES.items():
-            if p["content"] and any(p["content"].search(v) for v in sample):
+            if p["content"] and any(_content_hit(p, v) for v in sample):
                 inline = True; break
 
     if not scores or max(scores.values()) < THRESHOLD:
@@ -123,7 +140,7 @@ def score_column(col, series, n_sample):
     is_qi = (best == "quasi_id")
     ex = []
     if p["content"] is not None and n_s:
-        ex = [_mask(v, best) for v in sample if p["content"].search(v)][:3]
+        ex = [_mask(v, best) for v in sample if _content_hit(p, v)][:3]
     return ColumnRisk(col, best, conf, signals, ex, recommend_for(best, is_qi), is_qi, inline)
 
 def analyze(df, sample_n=2000):

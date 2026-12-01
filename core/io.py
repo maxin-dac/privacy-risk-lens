@@ -79,14 +79,16 @@ def sniff(obj, enc_hint=None, sep_hint=None):
 
 
 def load_sampled(obj, sep, enc, max_rows_full=None, sample_n=None):
-    max_rows_full = int(os.getenv("PRL_MAX_ROWS_FULL", 300_000 if max_rows_full is None else max_rows_full))
-    sample_n = int(os.getenv("PRL_SAMPLE_N", 200_000 if sample_n is None else sample_n))
+    if max_rows_full is None:
+        max_rows_full = int(os.getenv("PRL_MAX_ROWS_FULL", "300000"))
+    if sample_n is None:
+        sample_n = int(os.getenv("PRL_SAMPLE_N", "200000"))
     if max_rows_full < 1 or sample_n < 1:
         raise ValueError("invalid_limits")
     total = count_rows(obj, sep, enc)
     if total == 0:
         raise ValueError("empty")
-    if total <= max_rows_full:
+    if total <= max_rows_full or total <= sample_n * 2:
         with _buffer(obj) as f:
             df = pd.read_csv(f, sep=sep, encoding=enc)
         return df, total, False

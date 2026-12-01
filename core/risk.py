@@ -7,6 +7,32 @@ QI_CATS = {"quasi_id", "address"}
 def qi_columns(detections):
     return [d.column for d in detections if d.is_quasi_id or d.category in QI_CATS]
 
+def _combo_label(qis, key):
+    """Libellé lisible d'une combinaison de valeurs de quasi-identifiants."""
+    if not isinstance(key, tuple):
+        key = (key,)
+    parts = []
+    for col, val in zip(qis, key):
+        text = str(val)
+        if len(text) > 24:
+            text = text[:24] + "…"
+        parts.append(f"{col}={text}")
+    return " · ".join(parts)
+
+
+def _worst_labels(qis, worst):
+    """Associe chaque combinaison à risque à un libellé lisible (clés uniques)."""
+    combos = {}
+    for key, size in worst.items():
+        label = _combo_label(qis, key)
+        base, n = label, 2
+        while label in combos:
+            label = f"{base} ({n})"
+            n += 1
+        combos[label] = int(size)
+    return combos
+
+
 def k_anonymity(df, qis, threshold=5):
     if not qis:
         return None
@@ -23,8 +49,18 @@ def k_anonymity(df, qis, threshold=5):
     worst = sizes[sizes < threshold].sort_values().head(10)
     return {"qis": qis, "k_min": k_min, "frac_unique": frac_unique,
             "risk": risk, "threshold": threshold,
-            "worst_combinations": {str(i): int(v) for i, v in enumerate(worst, 1)}}
+            "worst_combinations": _worst_labels(qis, worst)}
 
+
+def _street_type(series):
+    """Généralise une adresse vers son type de voie ('12 rue de la Paix' -> 'rue')."""
+    def _one(v):
+        if pd.isna(v):
+            return None
+        s = re.sub(r"^\s*\d+\b[\s.,]*", "", str(v), count=1)
+        toks = s.split() or str(v).split()
+        return toks[0].lower() if toks else None
+    return series.map(_one).astype("string")
 
 _GEN_RULES = [
     (r"(naissance|dob|birth|date_?nais)", "year",
@@ -33,8 +69,10 @@ _GEN_RULES = [
      lambda s: s.astype(str).str.extract(r"(\d{2})")[0]),
     (r"(\bage\b|age_)", "ageband",
      lambda s: (pd.to_numeric(s, errors="coerce") // 10 * 10).astype("string")),
-    (r"(ville|city|town|commune)", "region", lambda s: "agrege"),
-    (r"(region|departement|dept)", "region", lambda s: "agrege"),
+    (r"(adresse|address|rue|street|avenue|av\.|boulevard|bd|chemin|allée|allee)", "street_type",
+     _street_type),
+    (r"(ville|city|town|commune)", "ville3", lambda s: s.astype(str).str[:3]),
+    (r"(region|departement|dept)", "region2", lambda s: s.astype(str).str[:2]),
 ]
 
 def _gen_one(col, series):

@@ -37,10 +37,21 @@ Privacy Risk Lens is an application for reviewing CSV datasets for potentially s
 
 ## Run locally
 
+Prerequisites: Python 3.11+ and Git.
+
+1. Clone the repository:
+
+```sh
+git clone https://github.com/maxin-dac/privacy-risk-lens.git
+cd privacy-risk-lens
+```
+
+2. Create a virtual environment, install dependencies, and start the application:
+
 On Windows PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 streamlit run app.py
@@ -54,6 +65,8 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 streamlit run app.py
 ```
+
+The application will be available at `http://localhost:8501`.
 
 ## Use the application
 

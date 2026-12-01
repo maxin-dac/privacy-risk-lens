@@ -1,49 +1,44 @@
-import streamlit as st
-from pathlib import Path
+from __future__ import annotations
+
 from html import escape
-from core import io as cio, detection, risk as crank, report
+from pathlib import Path
+
+import streamlit as st
+
+from core import detection, io as cio, report, risk as crank
 from i18n.catalog import t
-from ui.icons import svg, PAGE_ICON
 from ui.components import (
+    card,
+    err_box,
+    info_box,
+    kv_grid,
+    md_bold_to_html,
+    ok_box,
     page_header,
     section,
-    card,
-    kv_grid,
     warn_box,
-    ok_box,
-    info_box,
-    err_box,
-    md_bold_to_html,
 )
+from ui.icons import PAGE_ICON
+from ui.nav import render_topbar
+from ui.theme import load_css
 
-ROOT = Path(__file__).parent
-CSS = (ROOT / "ui" / "style.css").read_text(encoding="utf-8")
-CSS += "\n" + (ROOT / "assets" / "suite.css").read_text(encoding="utf-8")
-BRAND_HTML = (ROOT / "ui" / "sidebar.html").read_text(encoding="utf-8")
-VERSION = (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").exists() else "dev"
-
-st.set_page_config(page_title="Privacy Risk Lens", layout="wide", page_icon=PAGE_ICON)
-st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
-
-for k, v in (("lang", "fr"), ("page", "home")):
-    st.session_state.setdefault(k, v)
-L = st.session_state.lang
+ROOT = Path(__file__).resolve().parent
+VERSION_PATH = ROOT / "VERSION"
 
 
-def fill(html, lang):
-    """Remplace les placeholders {{cle}} par la traduction (HTML-safe)."""
-    out = html
-    i = 0
-    while "{{" in out:
-        a = out.find("{{"); b = out.find("}}", a)
-        if b == -1:
-            break
-        key = out[a + 2:b].strip()
-        out = out[:a] + t(key, lang) + out[b + 2:]
-        i += 1
-        if i > 200:
-            break
-    return out
+def _read_version() -> str:
+    try:
+        return VERSION_PATH.read_text(encoding="utf-8").strip() or "dev"
+    except OSError:
+        return "dev"
+
+
+VERSION = _read_version()
+
+
+def init_state() -> None:
+    for k, v in (("lang", "fr"), ("page", "home")):
+        st.session_state.setdefault(k, v)
 
 
 def alert(kind, msg):
@@ -58,46 +53,15 @@ def alert(kind, msg):
         info_box(msg)
 
 
-TABS = [("home", "nav.home"), ("import", "nav.import"), ("overview", "nav.overview"),
-        ("detection", "nav.detection"), ("risk", "nav.risk"), ("report", "nav.report")]
-labels = [t(lbl, L) for _, lbl in TABS]
-idx = next((i for i, (k, _) in enumerate(TABS) if k == st.session_state.page), 0)
-view_keys = [key for key, _ in TABS]
-with st.container(key="suite-topbar"):
-    nav_col, language_col, brand_col = st.columns([6.7, 1.1, 2.2])
-    with nav_col:
-        st.session_state.page = st.segmented_control(
-            "nav",
-            view_keys,
-            default=view_keys[idx],
-            format_func=lambda key: t(dict(TABS)[key], L),
-            label_visibility="collapsed",
-            key="suite-nav",
-            required=True,
-            width="stretch",
-        )
-    with language_col:
-        st.segmented_control(
-            t("lang.label", L),
-            options=["fr", "en"],
-            format_func=lambda value: value.upper(),
-            label_visibility="collapsed",
-            key="lang",
-            required=True,
-        )
-    with brand_col:
-        brand = fill(BRAND_HTML.replace("{{icon_shield}}", svg("shield", 22))
-                     .replace("{{version}}", VERSION), L)
-        st.markdown(brand, unsafe_allow_html=True)
-
-
 def head(tk, sk):
+    L = st.session_state.lang
     page_header(t(tk, L), t(sk, L))
 
 
 # ---------------- pages ----------------
-if st.session_state.page == "home":
-    page_header("Privacy Risk Lens", t("home.sub", L))
+def page_home() -> None:
+    L = st.session_state.lang
+    page_header(t("app.title", L), t("home.sub", L))
     section(t("home.howto", L))
     steps = "".join(f"<li>{md_bold_to_html(t(k, L))}</li>" for k in ("home.step1", "home.step2", "home.step3"))
     card(f"<ol>{steps}</ol>")
@@ -117,7 +81,8 @@ if st.session_state.page == "home":
         ok_box(f"{len(df):,} {t('home.rows', L)} · {t('home.sampled' if st.session_state.get('sampled') else 'home.full', L)}")
 
 
-elif st.session_state.page == "import":
+def page_import() -> None:
+    L = st.session_state.lang
     head("import.title", "import.sub")
     with st.expander(t("import.ioopts", L), expanded=False):
         max_rows_full = st.number_input(t("opt.max_rows_full", L), min_value=100, max_value=2000000,
@@ -196,7 +161,10 @@ elif st.session_state.page == "import":
                         "_upload_error", "_upload_enc", "_upload_sep", "_upload_cols", "_upload_schema"):
                 st.session_state.pop(key, None)
             st.rerun()
-elif st.session_state.page == "overview":
+
+
+def page_overview() -> None:
+    L = st.session_state.lang
     head("overview.title", "overview.sub")
     if "dets" not in st.session_state:
         warn_box(t("err.need_data", L))
@@ -216,7 +184,9 @@ elif st.session_state.page == "overview":
             cats[d.category] = cats.get(d.category, 0) + 1
         st.bar_chart({t(f"cat.{c}", L): v for c, v in cats.items()})
 
-elif st.session_state.page == "detection":
+
+def page_detection() -> None:
+    L = st.session_state.lang
     head("detection.title", "detection.sub")
     if "dets" not in st.session_state:
         warn_box(t("err.need_data", L))
@@ -232,7 +202,9 @@ elif st.session_state.page == "detection":
             t("detection.reco", L): t(d.recommendation, L)} for d in st.session_state.dets]
         st.dataframe(tbl, width="stretch", hide_index=True)
 
-elif st.session_state.page == "risk":
+
+def page_risk() -> None:
+    L = st.session_state.lang
     head("risk.title", "risk.sub")
     if "dets" not in st.session_state:
         warn_box(t("err.need_data", L))
@@ -260,7 +232,9 @@ elif st.session_state.page == "risk":
                                t("risk.gen_rule", L): row["rule"]} for row in gen["applied"]],
                              width="stretch", hide_index=True)
 
-elif st.session_state.page == "report":
+
+def page_report() -> None:
+    L = st.session_state.lang
     head("report.title", "report.sub")
     if "dets" not in st.session_state:
         warn_box(t("err.need_data", L))
@@ -277,3 +251,24 @@ elif st.session_state.page == "report":
             st.iframe(blob, height=420)
         else:
             st.code(blob, language="markdown" if fmt == "markdown" else fmt)
+
+
+ROUTES = {
+    "home": page_home,
+    "import": page_import,
+    "overview": page_overview,
+    "detection": page_detection,
+    "risk": page_risk,
+    "report": page_report,
+}
+
+
+def main() -> None:
+    init_state()
+    st.set_page_config(page_title="Privacy Risk Lens", layout="wide", page_icon=PAGE_ICON)
+    load_css()
+    view = render_topbar(VERSION)
+    ROUTES[view]()
+
+
+main()

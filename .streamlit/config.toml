@@ -1,16 +1,21 @@
 [theme]
 base = "light"
 primaryColor = "#2563eb"
-backgroundColor = "#f8fafc"
+backgroundColor = "#f5f7fb"
 secondaryBackgroundColor = "#ffffff"
 textColor = "#0f172a"
-font = "sans-serif"
-
-[server]
-showEmailPrompt = false
-port = 8501
-maxUploadSize = 60
-enableXsrfProtection = true
+font = "sans serif"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+headless = true
+port = 8501
+address = "0.0.0.0"
+enableXsrfProtection = true
+maxUploadSize = 200
+
+[client]
+showErrorDetails = true
+toolbarMode = "minimal"

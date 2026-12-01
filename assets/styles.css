@@ -26,8 +26,7 @@
   --radius: 14px;
   --grad-logo: linear-gradient(135deg,#4f46e5,#7c3aed);
   --grad-brand: linear-gradient(135deg,#eef2ff,#faf5ff);
-  --prl-sidebar-width: 18.75rem;
-}
+  }
 
 /* Police sans-serif */
 html, body, .stApp, .stApp *:not(span[data-testid="stIconMaterial"]){
@@ -47,52 +46,16 @@ footer{ visibility:hidden; }
 #MainMenu{ visibility:hidden; }
 
 
-div.st-key-nav_radio{
-  position: fixed !important;
-  top: 0;
-  left: var(--prl-sidebar-width);
-  right: auto;
-  width: calc(100vw - var(--prl-sidebar-width));
-  z-index: 1000;
-  background: var(--blue);
-  box-sizing: border-box;
-  margin: 0 !important;
-  padding: 0.55rem clamp(1rem, 3vw, 3rem);
-  border-radius: 0;
-}
-
 section[data-testid="stMain"] .block-container{
   max-width: 90rem;
   padding: 4.5rem clamp(1.25rem, 5vw, 4rem) 3rem;
 }
 section[data-testid="stSidebar"]{ border-right:1px solid var(--line); }
 
-div.st-key-nav_radio > div[data-testid="stRadio"] > div:first-child{ display:none; }
-
-div.st-key-nav_radio div[data-testid="stRadio"] div[role="radiogroup"]{
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-div.st-key-nav_radio div[data-testid="stRadio"] div[role="radiogroup"]::-webkit-scrollbar{ display:none; }
-div.st-key-nav_radio div[data-testid="stRadio"] label{
-  color:#fff; font-weight:600; font-size:0.92rem;
-  padding:0.35rem 0.85rem; border-radius:999px; cursor:pointer;
-  white-space:nowrap; margin:0 0.15rem;
-}
-div.st-key-nav_radio label[data-testid="stRadioOption"] > div > div > div:first-child{ display:none; }
-div.st-key-nav_radio label[data-testid="stRadioOption"] > div > div{ gap:0; }
-div.st-key-nav_radio div[data-testid="stRadio"] label input{ display:none; } /* plus de rond natif */
-div.st-key-nav_radio div[data-testid="stRadio"] label:has(input:checked){    /* pill active */
-  background:#fff; color:var(--blue-dark);
-}
-div.st-key-nav_radio div[data-testid="stRadio"] label:hover:not(:has(input:checked)){
-  background:rgba(255,255,255,0.14);
-}
-body:has(section[data-testid="stSidebar"][aria-expanded="false"]){ --prl-sidebar-width: 0px; }
+/* plus de rond natif */
+body:has(section[data-testid="stSidebar"][aria-expanded="false"]){ }
 @media (max-width: 768px){
-  div.st-key-nav_radio{ left:0; width:100vw; }
-}
+  }
 
 /* ---------- SIDEBAR ---------- */
 .prl-brand{
